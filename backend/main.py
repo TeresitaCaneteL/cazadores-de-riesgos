@@ -16,12 +16,16 @@ async def lifespan(app: FastAPI):
         db.close()
 
     yield
-    # Shutdown (si algún día necesitas cerrar cosas)
-
 app = FastAPI(
     title="Cazadores de Riesgos",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+    redoc_url=None,
 )
+
+    # Shutdown (si algún día necesitas cerrar cosas)
+
 
 @app.get("/health")
 def health():

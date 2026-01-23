@@ -1,3 +1,15 @@
+# Logs
+backend/logs/
+*.log
+*.jsonl
+
+# Entornos virtuales / Python
+backend/.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
 # Python
 backend/.venv/
 __pycache__/

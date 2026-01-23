@@ -11,7 +11,13 @@ from app.db import engine, SessionLocal
 from app.models import Base
 from app.core.seed import seed_users
 
-app = FastAPI(title="Cazadores de Riesgos")
+app = FastAPI(
+    title="Cazadores de Riesgos",
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+    redoc_url=None,
+)
+
 
 @app.on_event("startup")
 def on_startup():
