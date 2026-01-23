@@ -3,6 +3,10 @@ from typing import Optional, Dict, Any
 
 from jose import jwt, JWTError
 from passlib.context import CryptContext
+from sqlalchemy.orm import Session
+
+from app.db import SessionLocal
+from app.models import User
 
 # ⚠️ Para la defensa: pon esto como variable de entorno después.
 SECRET_KEY = "CHANGE_ME_SUPER_SECRET"
@@ -12,31 +16,30 @@ ACCESS_TOKEN_MINUTES = 30
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 
-# Usuarios en memoria (MVP). Luego va a MariaDB.
-# password = "admin123" / "player123"
-USERS = {
-    "admin": {"username": "admin", "role": "admin", "password_hash": None},
-    "player": {"username": "player", "role": "player", "password_hash": None},
-}
-
-def ensure_password_hashes():
-    # se ejecuta una vez para rellenar hashes
-    if USERS["admin"]["password_hash"] is None:
-        USERS["admin"]["password_hash"] = pwd_context.hash("admin123")
-    if USERS["player"]["password_hash"] is None:
-        USERS["player"]["password_hash"] = pwd_context.hash("player123")
+# ✅ NUEVO: helpers estándar
+def hash_password(password: str) -> str:
+    return pwd_context.hash(password)
 
 def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
 
+
+# ✅ NUEVO: auth contra DB (SQLite)
 def authenticate(username: str, password: str) -> Optional[Dict[str, Any]]:
-    ensure_password_hashes()
-    user = USERS.get(username)
-    if not user:
-        return None
-    if not verify_password(password, user["password_hash"]):
-        return None
-    return {"username": user["username"], "role": user["role"]}
+    db: Session = SessionLocal()
+    try:
+        u = db.get(User, username)
+        if not u:
+            return None
+        if not u.is_active:
+            return None
+        if not verify_password(password, u.password_hash):
+            return None
+
+        return {"username": u.username, "role": u.role}
+    finally:
+        db.close()
+
 
 def create_access_token(sub: str, role: str) -> str:
     now = datetime.now(timezone.utc)
@@ -47,6 +50,7 @@ def create_access_token(sub: str, role: str) -> str:
         "exp": int((now + timedelta(minutes=ACCESS_TOKEN_MINUTES)).timestamp()),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
 
 def decode_token(token: str) -> Optional[Dict[str, Any]]:
     try:
