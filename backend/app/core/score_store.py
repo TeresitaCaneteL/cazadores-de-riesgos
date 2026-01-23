@@ -1,14 +1,19 @@
-from typing import Dict
-from threading import Lock
+from sqlalchemy.orm import Session
+from app.models import UserScore
 
-_scores: Dict[str, int] = {}
-_lock = Lock()
+def add_score_db(db: Session, username: str, delta: int) -> int:
+    row = db.get(UserScore, username)
 
-def get_score(user_key: str) -> int:
-    with _lock:
-        return _scores.get(user_key, 0)
+    if not row:
+        row = UserScore(username=username, score=0)
+        db.add(row)
 
-def add_score(user_key: str, delta: int) -> int:
-    with _lock:
-        _scores[user_key] = _scores.get(user_key, 0) + int(delta)
-        return _scores[user_key]
+    row.score += int(delta)
+    db.commit()
+    db.refresh(row)
+
+    return int(row.score)
+
+def get_score_db(db: Session, username: str) -> int:
+    row = db.get(UserScore, username)
+    return int(row.score) if row else 0
